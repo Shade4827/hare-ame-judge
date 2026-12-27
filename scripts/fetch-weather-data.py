@@ -55,6 +55,14 @@ CITIES = [
         "warning_areas": [("2310000", "名古屋市")],
     },
     {
+        "id": "osaka",
+        "name": "大阪",
+        "prec_no": "62",
+        "block_no": "47772",
+        "station_label": "大阪47772",
+        "warning_areas": [("2710000", "大阪市")],
+    },
+    {
         "id": "fukuoka",
         "name": "福岡",
         "prec_no": "82",

@@ -1,5 +1,7 @@
+import { sortSelections } from "./selection";
 import type {
   CityId,
+  DateCitySelection,
   Dataset,
   DayRecord,
   DayScore,
@@ -9,6 +11,7 @@ import type {
   WeatherKind,
   WeatherToken,
 } from "./types";
+import { CITY_IDS } from "./types";
 import { isMissingObservation, parseMeasure, tokenizeOverview } from "./weather";
 
 const PRIMARY_POINTS: Record<string, Partial<Record<WeatherKind, number>>> = {
@@ -113,10 +116,17 @@ function warningBonus(warnings: string[]): {
   return { rain, snow, storm, reasons };
 }
 
-export function scoreDay(date: string, record: DayRecord): DayScore {
+export function scoreDay(
+  date: string,
+  record: DayRecord,
+  cityId: CityId = "tokyo",
+  cityName = "",
+): DayScore {
   if (isMissingObservation(record)) {
     return {
       date,
+      cityId,
+      cityName,
       record,
       missing: true,
       primary: null,
@@ -156,6 +166,8 @@ export function scoreDay(date: string, record: DayRecord): DayScore {
 
   return {
     date,
+    cityId,
+    cityName,
     record,
     missing: false,
     primary: tokens[0]?.kind ?? null,
@@ -167,6 +179,10 @@ export function scoreDay(date: string, record: DayRecord): DayScore {
     stormBonus: warnings.storm,
     reasons,
   };
+}
+
+function summarizeCityNames(dataset: Dataset, cityIds: CityId[]): string {
+  return cityIds.map((cityId) => dataset.cities[cityId].name).join("・");
 }
 
 function round1(value: number): number {
@@ -290,19 +306,27 @@ function rankTitle(
 
 export function judgeSelection(
   dataset: Dataset,
-  cityId: CityId,
-  dates: string[],
+  selections: DateCitySelection[],
   gender: Gender,
 ): Judgment {
-  const city = dataset.cities[cityId];
-  const uniqueDates = [...new Set(dates)].sort();
-  const days = uniqueDates.map((date) => {
-    const record = city.days[date];
+  const uniqueSelections = sortSelections(selections);
+  const days = uniqueSelections.map((selection) => {
+    const city = dataset.cities[selection.cityId];
+    const record = city.days[selection.date];
     if (!record) {
-      return scoreDay(date, { day: "×", night: "", prec: "", snow: "", warnings: [] });
+      return scoreDay(
+        selection.date,
+        { day: "×", night: "", prec: "", snow: "", warnings: [] },
+        selection.cityId,
+        city.name,
+      );
     }
-    return scoreDay(date, record);
+    return scoreDay(selection.date, record, selection.cityId, city.name);
   });
+  const cityIds = CITY_IDS.filter((cityId) =>
+    uniqueSelections.some((selection) => selection.cityId === cityId),
+  );
+  const uniqueDates = [...new Set(uniqueSelections.map((selection) => selection.date))];
 
   const scored = days.filter((day) => !day.missing);
   const totals = scored.reduce(
@@ -348,8 +372,8 @@ export function judgeSelection(
           : "曇り度";
 
   return {
-    cityId,
-    cityName: city.name,
+    cityIds,
+    cityName: summarizeCityNames(dataset, cityIds),
     gender,
     dates: uniqueDates,
     days,
@@ -371,10 +395,10 @@ export function buildShareText(judgment: Judgment): string {
   const genderLabel =
     judgment.gender === "male" ? "男" : judgment.gender === "female" ? "女" : "指定なし";
   const lines = [
-    "【晴れ男/晴れ女・雨男/雨女 判定】",
+    "【ハレアメ JUDGE】",
     `都市: ${judgment.cityName}`,
     `呼び方: ${genderLabel}`,
-    `選んだ日: ${judgment.dates.join("、")}`,
+    `選んだ日: ${judgment.days.map((day) => `${day.date}（${day.cityName}）`).join("、")}`,
     `判定: ${judgment.title}`,
     `${judgment.meterLabel}: ${judgment.meterValue}%`,
     `晴れ ${judgment.shares.sunny}% / 曇り ${judgment.shares.cloudy}% / 雨 ${judgment.shares.rain}% / 雪 ${judgment.shares.snow}%`,

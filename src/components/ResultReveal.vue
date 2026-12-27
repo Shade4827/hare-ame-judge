@@ -183,6 +183,7 @@ onBeforeUnmount(() => {
             <thead>
               <tr>
                 <th>日付</th>
+                <th>都市</th>
                 <th>昼</th>
                 <th>夜</th>
                 <th>降水量</th>
@@ -192,8 +193,9 @@ onBeforeUnmount(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="day in judgment.days" :key="day.date">
+              <tr v-for="day in judgment.days" :key="`${day.date}-${day.cityId}`">
                 <td data-label="日付">{{ formatLongDate(day.date) }}</td>
+                <td data-label="都市">{{ day.cityName }}</td>
                 <td data-label="昼">{{ day.record.day || "—" }}</td>
                 <td data-label="夜">{{ day.record.night || "—" }}</td>
                 <td data-label="降水量">{{ formatMeasure(day.record.prec, "mm") }}</td>
@@ -215,8 +217,8 @@ onBeforeUnmount(() => {
             各日は昼の天気概況の先頭語で晴れ・曇り・雨・雪に分け、時々・一時・後の天気は弱い信号として加点します。降水量・降雪量と警報は追加点です。欠測日は合計から外します。
           </p>
           <ul>
-            <li v-for="day in judgment.days" :key="`${day.date}-reason`">
-              <strong>{{ formatLongDate(day.date) }}:</strong>
+            <li v-for="day in judgment.days" :key="`${day.date}-${day.cityId}-reason`">
+              <strong>{{ formatLongDate(day.date) }} {{ day.cityName }}:</strong>
               {{ day.reasons.join(" / ") }}
             </li>
           </ul>

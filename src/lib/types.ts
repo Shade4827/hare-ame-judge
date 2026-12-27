@@ -1,4 +1,4 @@
-export const CITY_IDS = ["sapporo", "tokyo", "nagoya", "fukuoka"] as const;
+export const CITY_IDS = ["sapporo", "tokyo", "nagoya", "osaka", "fukuoka"] as const;
 
 export type CityId = (typeof CITY_IDS)[number];
 
@@ -42,8 +42,15 @@ export interface WeatherToken {
   connector: "primary" | "ときどき" | "いちじ" | "のち" | "other";
 }
 
+export interface DateCitySelection {
+  date: string;
+  cityId: CityId;
+}
+
 export interface DayScore {
   date: string;
+  cityId: CityId;
+  cityName: string;
   record: DayRecord;
   missing: boolean;
   primary: WeatherKind | null;
@@ -57,7 +64,7 @@ export interface DayScore {
 }
 
 export interface Judgment {
-  cityId: CityId;
+  cityIds: CityId[];
   cityName: string;
   gender: Gender;
   dates: string[];

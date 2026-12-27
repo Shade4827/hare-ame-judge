@@ -75,41 +75,129 @@ describe("selection judgment", () => {
       .filter(([, record]) => record.day === "快晴" || record.day.startsWith("晴"))
       .slice(0, 6)
       .map(([date]) => date);
-    const result = judgeSelection(dataset, "tokyo", sunnyDates, "female");
+    const result = judgeSelection(
+      dataset,
+      sunnyDates.map((date) => ({ date, cityId: "tokyo" as const })),
+      "female",
+    );
     expect(result.verdict).toBe("sunny");
     expect(result.title).toContain("晴れ女");
     expect(result.meterValue).toBeGreaterThan(50);
   });
 
   it("judges warning-heavy Sapporo snow days as a storm caller", () => {
-    const result = judgeSelection(dataset, "sapporo", ["2026-01-08", "2026-01-02"], "male");
+    const result = judgeSelection(
+      dataset,
+      [
+        { date: "2026-01-08", cityId: "sapporo" },
+        { date: "2026-01-02", cityId: "sapporo" },
+      ],
+      "male",
+    );
     expect(result.warningDays).toBeGreaterThan(0);
     expect(["snow", "rain"]).toContain(result.verdict);
     expect(result.title).toBe("嵐を呼ぶ者");
   });
 
   it("uses the neutral 晴れ人 wording", () => {
-    const result = judgeSelection(dataset, "tokyo", ["2026-12-22"], "neutral");
+    const result = judgeSelection(dataset, [{ date: "2026-12-22", cityId: "tokyo" }], "neutral");
     expect(result.title).toContain("晴れ人");
   });
 
   it("builds share text from the judgment", () => {
-    const result = judgeSelection(dataset, "tokyo", ["2026-12-22"], "male");
+    const result = judgeSelection(dataset, [{ date: "2026-12-22", cityId: "tokyo" }], "male");
     const text = buildShareText(result);
+    expect(text).toContain("ハレアメ JUDGE");
     expect(text).toContain("東京");
     expect(text).toContain(result.title);
-    expect(text).toContain("2026-12-22");
+    expect(text).toContain("2026-12-22（東京）");
   });
 
   it("judges selectable Fukuoka and Nagoya days", () => {
-    const fukuoka = judgeSelection(dataset, "fukuoka", ["2026-12-24", "2026-12-26"], "male");
+    const fukuoka = judgeSelection(
+      dataset,
+      [
+        { date: "2026-12-24", cityId: "fukuoka" },
+        { date: "2026-12-26", cityId: "fukuoka" },
+      ],
+      "male",
+    );
     expect(fukuoka.cityName).toBe("福岡");
     expect(fukuoka.scoredDays).toBe(2);
+    expect(fukuoka.days.map((day) => day.cityName)).toEqual(["福岡", "福岡"]);
     expect(fukuoka.title.length).toBeGreaterThan(0);
 
-    const nagoya = judgeSelection(dataset, "nagoya", ["2026-01-05", "2026-12-26"], "female");
+    const nagoya = judgeSelection(
+      dataset,
+      [
+        { date: "2026-01-05", cityId: "nagoya" },
+        { date: "2026-12-26", cityId: "nagoya" },
+      ],
+      "female",
+    );
     expect(nagoya.cityName).toBe("名古屋");
     expect(nagoya.scoredDays).toBe(2);
     expect(nagoya.title.length).toBeGreaterThan(0);
+
+    const osaka = judgeSelection(
+      dataset,
+      [
+        { date: "2026-01-03", cityId: "osaka" },
+        { date: "2026-12-26", cityId: "osaka" },
+      ],
+      "male",
+    );
+    expect(osaka.cityName).toBe("大阪");
+    expect(osaka.scoredDays).toBe(2);
+    expect(osaka.days[0]?.record.day).toBe("晴後時々曇一時雨");
+    expect(osaka.days[1]?.record.day).toBe("晴後曇時々雨、みぞれを伴う");
+  });
+
+  it("scores each selected date with that date's own city", () => {
+    const result = judgeSelection(
+      dataset,
+      [
+        { date: "2026-01-03", cityId: "sapporo" },
+        { date: "2026-05-05", cityId: "osaka" },
+      ],
+      "male",
+    );
+
+    expect(result.cityName).toBe("札幌・大阪");
+    expect(result.scoredDays).toBe(2);
+    expect(result.days[0]).toMatchObject({
+      date: "2026-01-03",
+      cityId: "sapporo",
+      cityName: "札幌",
+    });
+    expect(result.days[0]?.record.day).toBe(dataset.cities.sapporo.days["2026-01-03"]?.day);
+    expect(result.days[0]?.record.day).not.toBe(dataset.cities.tokyo.days["2026-01-03"]?.day);
+    expect(result.days[1]).toMatchObject({
+      date: "2026-05-05",
+      cityId: "osaka",
+      cityName: "大阪",
+    });
+    expect(result.days[1]?.record.day).toBe(dataset.cities.osaka.days["2026-05-05"]?.day);
+
+    const text = buildShareText(result);
+    expect(text).toContain("札幌・大阪");
+    expect(text).toContain("2026-01-03（札幌）");
+    expect(text).toContain("2026-05-05（大阪）");
+  });
+
+  it("keeps the same calendar date separate when two cities are selected", () => {
+    const result = judgeSelection(
+      dataset,
+      [
+        { date: "2026-01-03", cityId: "tokyo" },
+        { date: "2026-01-03", cityId: "sapporo" },
+      ],
+      "female",
+    );
+
+    expect(result.days).toHaveLength(2);
+    expect(result.days.map((day) => day.cityName)).toEqual(["札幌", "東京"]);
+    expect(result.days[0]?.record.day).toBe("曇時々雪");
+    expect(result.days[1]?.record.day).toBe("快晴");
   });
 });
