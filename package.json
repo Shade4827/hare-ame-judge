@@ -1,0 +1,31 @@
+{
+  "name": "hare-ame-judge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vue-tsc -b && vp build",
+    "preview": "vp preview",
+    "test": "vp test",
+    "deploy": "npm run build && cf deploy ./dist",
+    "deploy:dry-run": "npm run build && cf deploy ./dist --dry-run"
+  },
+  "dependencies": {
+    "vue": "3.6.0-rc.21"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vizejs/vite-plugin": "1.0.0-alpha.2",
+    "@vue/tsconfig": "^0.9.1",
+    "cf": "1.4.0",
+    "typescript": "~6.0.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
+    "vize": "1.0.0-alpha.2",
+    "vue-tsc": "^3.4.3"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
+  }
+}
