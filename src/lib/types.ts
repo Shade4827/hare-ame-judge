@@ -1,4 +1,6 @@
-export type CityId = "sapporo" | "tokyo";
+export const CITY_IDS = ["sapporo", "tokyo", "nagoya", "fukuoka"] as const;
+
+export type CityId = (typeof CITY_IDS)[number];
 
 export type Gender = "male" | "female" | "neutral";
 
@@ -25,6 +27,8 @@ export interface DatasetMeta {
   warningSource: string;
   weatherCoverage: string;
   warningCoverage: string;
+  dataCutoff: string;
+  cityCutoffs: Record<CityId, string>;
 }
 
 export interface Dataset {

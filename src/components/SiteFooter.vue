@@ -1,22 +1,36 @@
 <script setup lang="ts">
-import type { DatasetMeta } from "../lib/types";
+import { computed } from "vue";
+import { CITY_IDS } from "../lib/types";
+import type { Dataset } from "../lib/types";
+import { lastSelectableDate } from "../lib/weather";
 
-defineProps<{
-  meta: DatasetMeta;
+const props = defineProps<{
+  dataset: Dataset;
 }>();
+
+const cityNotes = computed(() =>
+  CITY_IDS.map((id) => {
+    const city = props.dataset.cities[id];
+    const selectable = lastSelectableDate(city.days);
+    const cutoff = props.dataset.meta.cityCutoffs[id];
+    return `${city.name}は ${cutoff} まで収録、選べる最終日は ${selectable ?? "なし"}`;
+  }),
+);
 </script>
 
 <template>
   <footer class="site-footer">
     <p class="footer-title">データ出典</p>
-    <p>天気: {{ meta.weatherSource }}</p>
-    <p>警報: {{ meta.warningSource }}</p>
-    <p>天気の収録範囲: {{ meta.weatherCoverage }}</p>
-    <p>警報の収録範囲: {{ meta.warningCoverage }}</p>
+    <p>天気: {{ dataset.meta.weatherSource }}</p>
+    <p>警報: {{ dataset.meta.warningSource }}</p>
+    <p>天気の収録範囲: {{ dataset.meta.weatherCoverage }}</p>
+    <p>警報の収録範囲: {{ dataset.meta.warningCoverage }}</p>
+    <p>データ打ち切り日: {{ dataset.meta.dataCutoff }}</p>
     <p class="footer-note">
-      上の収録範囲はデータセットの記載どおりです。実際に選べる日は、その都市で昼の天気概況が残っている日だけです。東京も札幌も、選べる天気は
-      2026-12-24 までです。札幌の 2026-12-25 と 2026-12-26
-      は警報だけがあり、昼の天気概況が空欄のため選べません。昼が「×」の欠測日も選べません。降水量・降雪量の「--」はなし、「」（空欄）は未記録です。元データの表記はそのまま表示します。
+      日付は週末に限らず、2026年のどの日でも選べます。実際に選べる日は、その都市で昼の天気概況が残っている日だけです。
+      {{
+        cityNotes.join("。")
+      }}。昼が「×」の欠測日も選べません。降水量・降雪量の「--」はなし、「」（空欄）は未記録です。元データの表記はそのまま表示します。
     </p>
   </footer>
 </template>

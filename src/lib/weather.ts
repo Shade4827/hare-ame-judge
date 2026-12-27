@@ -22,6 +22,13 @@ export function isMissingObservation(record: DayRecord | undefined): boolean {
   return day === "" || day === "×";
 }
 
+export function lastSelectableDate(days: Record<string, DayRecord>): string | null {
+  const dates = Object.keys(days)
+    .filter((date) => !isMissingObservation(days[date]))
+    .sort();
+  return dates.at(-1) ?? null;
+}
+
 export function parseMeasure(raw: string): number | null {
   const match = raw.match(/-?\d+(?:\.\d+)?/);
   if (!match) return null;

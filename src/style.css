@@ -70,10 +70,15 @@ h1 {
 
 .lead,
 .footer-note,
+.coverage-note,
 .empty-note,
 .result-subtitle {
   color: var(--muted);
   line-height: 1.7;
+}
+
+.coverage-note {
+  margin: 0;
 }
 
 .layout {

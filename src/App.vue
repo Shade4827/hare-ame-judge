@@ -6,8 +6,8 @@ import SiteFooter from "./components/SiteFooter.vue";
 import { dataset } from "./data/dataset";
 import { formatChipDate } from "./lib/calendar";
 import { judgeSelection } from "./lib/scoring";
-import type { CityId, Gender, Judgment } from "./lib/types";
-import { isMissingObservation } from "./lib/weather";
+import { CITY_IDS, type CityId, type Gender, type Judgment } from "./lib/types";
+import { isMissingObservation, lastSelectableDate } from "./lib/weather";
 
 const cityId = ref<CityId>("tokyo");
 const gender = ref<Gender>("male");
@@ -26,6 +26,8 @@ const available = computed(() => {
   }
   return dates;
 });
+const cityCutoff = computed(() => dataset.meta.cityCutoffs[cityId.value]);
+const selectableThrough = computed(() => lastSelectableDate(city.value.days));
 
 watch(cityId, () => {
   selected.value = selected.value.filter((date) => available.value.has(date));
@@ -79,7 +81,7 @@ function judge(): void {
       <p class="kicker">2026年の実測データで判定</p>
       <h1>晴れ男/晴れ女・雨男/雨女 判定アプリ</h1>
       <p class="lead">
-        札幌か東京を選び、カレンダーで日付を複数選んでください。選んだ日の昼の天気概況、降水量、降雪量、警報から判定します。
+        札幌・東京・名古屋・福岡から都市を選び、2026年のカレンダーで日付を複数選んでください。選んだ日の昼の天気概況、降水量、降雪量、警報から判定します。
       </p>
     </header>
 
@@ -88,13 +90,9 @@ function judge(): void {
         <fieldset>
           <legend>都市</legend>
           <div class="choice-row">
-            <label class="choice">
-              <input v-model="cityId" type="radio" value="sapporo" />
-              札幌
-            </label>
-            <label class="choice">
-              <input v-model="cityId" type="radio" value="tokyo" />
-              東京
+            <label v-for="id in CITY_IDS" :key="id" class="choice">
+              <input v-model="cityId" type="radio" :value="id" />
+              {{ dataset.cities[id].name }}
             </label>
           </div>
         </fieldset>
@@ -151,6 +149,11 @@ function judge(): void {
         @prev="month = Math.max(1, month - 1)"
         @next="month = Math.min(12, month + 1)"
       />
+      <p class="coverage-note">
+        {{ city.name }}の天気データは
+        {{ cityCutoff }} まで収録しています。昼の天気概況がある日だけ選べます。
+        <template v-if="selectableThrough">選べる最終日は {{ selectableThrough }} です。</template>
+      </p>
 
       <section class="panel selection-panel">
         <div class="selection-head">
@@ -178,7 +181,7 @@ function judge(): void {
       </section>
     </main>
 
-    <SiteFooter :meta="dataset.meta" />
+    <SiteFooter :dataset="dataset" />
 
     <ResultReveal v-if="judgment" :judgment="judgment" @close="judgment = null" />
   </div>

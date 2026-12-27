@@ -19,8 +19,10 @@ describe("weather overview parsing", () => {
 
   it("treats × and empty day as missing observations", () => {
     expect(isMissingObservation(dataset.cities.sapporo.days["2026-09-06"])).toBe(true);
-    expect(isMissingObservation(dataset.cities.sapporo.days["2026-12-25"])).toBe(true);
+    expect(isMissingObservation(dataset.cities.sapporo.days["2026-12-25"])).toBe(false);
     expect(isMissingObservation(dataset.cities.tokyo.days["2026-01-01"])).toBe(false);
+    expect(isMissingObservation(dataset.cities.nagoya.days["2026-12-01"])).toBe(true);
+    expect(isMissingObservation(dataset.cities.fukuoka.days["2026-12-25"])).toBe(true);
   });
 
   it("reads numeric measurements without rewriting the original strings", () => {
@@ -97,5 +99,17 @@ describe("selection judgment", () => {
     expect(text).toContain("東京");
     expect(text).toContain(result.title);
     expect(text).toContain("2026-12-22");
+  });
+
+  it("judges selectable Fukuoka and Nagoya days", () => {
+    const fukuoka = judgeSelection(dataset, "fukuoka", ["2026-12-24", "2026-12-26"], "male");
+    expect(fukuoka.cityName).toBe("福岡");
+    expect(fukuoka.scoredDays).toBe(2);
+    expect(fukuoka.title.length).toBeGreaterThan(0);
+
+    const nagoya = judgeSelection(dataset, "nagoya", ["2026-01-05", "2026-12-26"], "female");
+    expect(nagoya.cityName).toBe("名古屋");
+    expect(nagoya.scoredDays).toBe(2);
+    expect(nagoya.title.length).toBeGreaterThan(0);
   });
 });
